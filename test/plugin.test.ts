@@ -47,13 +47,13 @@ describe('wazoo plugin', () => {
 
   test('search_world renders ranked text results', async () => {
     const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, [
-      { status: 200, body: { results: [{ score: 0.91, text: 'Ethan manages Wazoo' }, { score: 0.42, text: 'Jeff likes plugins' }] } },
+      { status: 200, body: { results: [{ score: 0.91, content: 'Ethan manages Wazoo', subject: 'https://demo.wazoo.dev/ethan' }, { score: 0.42, content: 'Jeff likes plugins' }] } },
     ]);
     const restore = withFetch(ctx);
     const result = await plugin.tools!.search_world.execute!({ query: 'managers' }, ctx);
     restore();
     expect(result).toMatchObject({ success: true });
-    expect((result as any).output).toContain('1. Ethan manages Wazoo (score 0.910)');
+    expect((result as any).output).toContain('1. Ethan manages Wazoo [https://demo.wazoo.dev/ethan] (score 0.910)');
   });
 
   test('search_world reports empty results gracefully', async () => {
@@ -68,7 +68,7 @@ describe('wazoo plugin', () => {
     const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, [
       {
         status: 200,
-        body: { kind: 'select', data: { head: { vars: ['project', 'manager'] }, results: { bindings: [{ project: { type: 'uri', value: 'wz:wazoo' }, manager: { type: 'literal', value: 'Ethan' } }] } } },
+        body: { head: { vars: ['project', 'manager'] }, results: { bindings: [{ project: { type: 'uri', value: 'wz:wazoo' }, manager: { type: 'literal', value: 'Ethan' } }] } },
       },
     ]);
     const restore = withFetch(ctx);

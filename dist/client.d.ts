@@ -18,7 +18,13 @@ export interface WazooClientOptions {
 export interface SearchResult {
     score: number;
     id?: string;
-    text?: string;
+    /** Literal text of the matched triple (the field keyword search matches). */
+    content?: string;
+    /** Subject IRI of the source triple. */
+    subject?: string;
+    predicate?: string;
+    object?: unknown;
+    scoreType?: string;
     [key: string]: unknown;
 }
 export interface SparqlBinding {
@@ -28,15 +34,14 @@ export interface SparqlBinding {
         [key: string]: unknown;
     } | undefined;
 }
+/** Raw SPARQL JSON results, as returned by the worlds API. */
 export interface SparqlResult {
-    kind: 'select';
-    data: {
-        head?: {
-            vars?: string[];
-        };
-        results?: {
-            bindings?: SparqlBinding[];
-        };
+    head?: {
+        vars?: string[];
+        [key: string]: unknown;
+    };
+    results?: {
+        bindings?: SparqlBinding[];
     };
 }
 export declare class WazooError extends Error {

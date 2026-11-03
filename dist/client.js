@@ -58,7 +58,7 @@ export class WazooClient {
     /** Run a SPARQL 1.1 SELECT query against the world's graph. */
     async sparql(query) {
         const data = await this.request(`/worlds/${this.options.worldId}/sparql`, { query });
-        return data;
+        return (data ?? {});
     }
     /** Import Turtle (or any RDF serialization the API accepts) into the world. */
     async importTurtle(turtle, contentType = 'text/turtle') {

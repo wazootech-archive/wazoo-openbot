@@ -38,8 +38,8 @@ function fail(error: unknown): ToolExecuteResult {
 }
 
 function renderSparql(result: SparqlResult): string {
-  const bindings = result?.data?.results?.bindings ?? [];
-  const vars = result?.data?.head?.vars ?? [];
+  const bindings = result?.results?.bindings ?? [];
+  const vars = result?.head?.vars ?? [];
   if (bindings.length === 0) return 'No rows.';
   const lines = bindings.map((b) =>
     `{ ${vars
@@ -78,7 +78,7 @@ export default definePlugin({
   tools: {
     search_world: {
       description:
-        'Search the agent’s Wazoo world memory with hybrid keyword + vector search. Use for facts, preferences, and past events.',
+        'Search the agent’s Wazoo world memory (hybrid keyword + vector where embeddings are configured). Use for facts, preferences, and past events.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -94,7 +94,7 @@ export default definePlugin({
           if (results.length === 0) return { output: 'No matches.', success: true };
           return {
             output: results
-              .map((r, i) => `${i + 1}. ${r.text ?? JSON.stringify(r)}${typeof r.score === 'number' ? ` (score ${r.score.toFixed(3)})` : ''}`)
+              .map((r, i) => `${i + 1}. ${r.content ?? JSON.stringify(r)}${r.subject ? ` [${r.subject}]` : ''}${typeof r.score === 'number' ? ` (score ${r.score.toFixed(3)})` : ''}`)
               .join('\n'),
             success: true,
           };

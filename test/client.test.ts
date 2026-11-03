@@ -56,14 +56,10 @@ describe('WazooClient', () => {
   test('sparql passes through select payload', async () => {
     const client = new WazooClient({
       ...options,
-      fetchImpl: fetchJson(200, {
-        kind: 'select',
-        data: { head: { vars: ['s'] }, results: { bindings: [{ s: { type: 'uri', value: 'wz:alice' } }] } },
-      }),
+      fetchImpl: fetchJson(200, { head: { vars: ['s'] }, results: { bindings: [{ s: { type: 'uri', value: 'wz:alice' } }] } }),
     });
     const result = await client.sparql('SELECT ?s WHERE { ?s ?p ?o }');
-    expect(result.kind).toBe('select');
-    expect(result.data.results?.bindings?.[0].s?.value).toBe('wz:alice');
+    expect(result.results?.bindings?.[0].s?.value).toBe('wz:alice');
   });
 
   test('import posts raw turtle and returns counts', async () => {
