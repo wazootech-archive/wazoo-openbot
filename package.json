@@ -1,0 +1,23 @@
+{
+  "name": "@wazootech/openbot-wazoo",
+  "version": "0.1.0",
+  "description": "Wazoo memory plugin for OpenBot: search, SPARQL, and import tools for any agent",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "bun test"
+  },
+  "keywords": ["openbot", "openbot-plugin", "wazoo", "memory", "sparql", "agents"],
+  "peerDependencies": {
+    "@meetopenbot/plugin-sdk": "^2.7.0",
+    "melony": "^0.3.7",
+    "zod": "^3.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^24.0.0"
+  }
+}
