@@ -1,4 +1,4 @@
-# @wazootech/openbot-wazoo
+# @wazootech/openbot
 
 A [Wazoo](https://wazoo.dev) memory plugin for [OpenBot](https://docs.getopenbot.com). Gives any OpenBot agent a persistent world-model memory: hybrid search, SPARQL queries, and RDF import against a hosted Wazoo world.
 
@@ -27,7 +27,7 @@ plugins:
 Or depend on it as a package once published:
 
 ```
-npm install @wazootech/openbot-wazoo
+npm install @wazootech/openbot
 ```
 
 ## Building from source
