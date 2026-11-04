@@ -24,17 +24,44 @@ Drop the compiled plugin into the agent's plugins folder, then reference it in t
 ```yaml
 plugins:
   - id: wazoo
+```
+
+## Setup: one click, or bring your own world
+
+The plugin declares a `wazoo` connection (a Wazoo platform token, `wzp_`).
+Connect it once through the host's connect prompt (or set
+`WAZOO_PLATFORM_TOKEN` for self-hosted runtimes): on first use the plugin
+creates a world named after the agent, mints a scoped `wzw_` token, and
+caches both in workspace storage. Every later call reuses them. That is the
+whole setup.
+
+Prefer to control the world yourself? Point the plugin at an existing one:
+
+```yaml
+plugins:
+  - id: wazoo
     config:
       worldToken: wzw_...   # minted from the Wazoo control plane
       worldId: w_...        # the target world
       baseUrl: https://data.wazoo.dev   # optional; this is the default
 ```
 
+Explicit config always wins over provisioning, so you can start one-click and
+move to a specific world later.
+
 Or depend on it as a package once published:
 
 ```
 npm install @wazootech/openbot
 ```
+
+## Why this is cheap to run
+
+Memory lives in the world, not in the context window. What rides along with
+every turn is one standing rule (a few dozen tokens); everything else is
+pulled on demand, as top-K search results or narrow SPARQL rows. Harnesses
+that bundle a growing memory file into every prompt pay for the whole file on
+every turn; here you pay for what you actually use.
 
 ## Building from source
 

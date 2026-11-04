@@ -40,7 +40,9 @@ const withFetch = (ctx: any) => {
 describe('wazoo plugin', () => {
   test('exposes the five tools with schemas', () => {
     expect(Object.keys(plugin.tools ?? {}).sort()).toEqual(['import_turtle', 'reindex_world', 'remember', 'run_sparql', 'search_world']);
-    expect(plugin.configSchema?.required).toEqual(['worldToken', 'worldId']);
+    // worldToken/worldId are optional: the connection path provisions instead.
+    expect(plugin.configSchema?.required).toBeUndefined();
+    expect((plugin as any).connection).toMatchObject({ id: 'wazoo', kind: 'apiKey', scope: 'workspace' });
     expect(plugin.configSchema?.properties.worldToken.format).toBe('password');
     expect(plugin.id).toBe('wazoo');
   });

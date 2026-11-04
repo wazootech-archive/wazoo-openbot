@@ -16,6 +16,7 @@
  */
 import { definePlugin, type PluginModule, type ToolExecuteContext, type ToolExecuteResult } from '@meetopenbot/plugin-sdk';
 import { WazooClient, WazooError, type SparqlResult } from './client.js';
+import { resolveClient, setupMessage } from './provision.js';
 
 /** Patterns that indicate a statement carries a secret; remember refuses these. */
 const SECRET_PATTERNS: RegExp[] = [
@@ -28,19 +29,12 @@ export function looksLikeSecret(text: string): boolean {
   return SECRET_PATTERNS.some((re) => re.test(text));
 }
 
-function clientFrom(ctx: ToolExecuteContext): WazooClient {
-  const config = ctx.config ?? {};
-  const token = (config.worldToken as string | undefined) ?? '';
-  const worldId = (config.worldId as string | undefined) ?? '';
-  const baseUrl = (config.baseUrl as string | undefined) ?? 'https://data.wazoo.dev';
-  if (!token || !worldId) {
-    throw new WazooError(
-      "Missing plugin config: set 'worldToken' and 'worldId' in this agent's AGENT.md plugin config.",
-      401,
-      'CONFIG_MISSING',
-    );
+async function clientFrom(ctx: ToolExecuteContext): Promise<WazooClient> {
+  const client = await resolveClient(ctx);
+  if (!client) {
+    throw new WazooError(setupMessage(), 401, 'CONFIG_MISSING');
   }
-  return new WazooClient({ baseUrl, token, worldId });
+  return client;
 }
 
 function fail(error: unknown): ToolExecuteResult {
@@ -66,6 +60,13 @@ export default definePlugin({
   name: 'Wazoo',
   description:
     'Persistent world-model memory for your agent: hybrid search, SPARQL queries, and RDF import against a hosted Wazoo world (wazoo.dev).',
+  connection: {
+    id: 'wazoo',
+    kind: 'apiKey',
+    scope: 'workspace',
+    label: 'Wazoo platform token (wzp_)',
+    docsUrl: 'https://docs.wazoo.dev/console/tokens',
+  },
   configSchema: {
     type: 'object',
     properties: {
@@ -84,7 +85,6 @@ export default definePlugin({
         default: 'https://data.wazoo.dev',
       },
     },
-    required: ['worldToken', 'worldId'],
   },
   tools: {
     search_world: {
@@ -101,7 +101,7 @@ export default definePlugin({
       async execute(args, ctx) {
         try {
           const { query, topK } = args as { query: string; topK?: number };
-          const results = await clientFrom(ctx).search(query, topK ?? 5);
+          const results = await (await clientFrom(ctx)).search(query, topK ?? 5);
           if (results.length === 0) return { output: 'No matches.', success: true };
           return {
             output: results
@@ -127,7 +127,7 @@ export default definePlugin({
       async execute(args, ctx) {
         try {
           const { query } = args as { query: string };
-          const result = await clientFrom(ctx).sparql(query);
+          const result = await (await clientFrom(ctx)).sparql(query);
           return { output: renderSparql(result), success: true };
         } catch (error) {
           return fail(error);
@@ -147,7 +147,7 @@ export default definePlugin({
       async execute(args, ctx) {
         try {
           const { turtle } = args as { turtle: string };
-          const client = clientFrom(ctx);
+          const client = await clientFrom(ctx);
           const imported = await client.importTurtle(turtle);
           await client.reindex();
           return {
@@ -188,7 +188,7 @@ export default definePlugin({
           if (looksLikeSecret(statement) || (supersedes && looksLikeSecret(supersedes))) {
             return { output: 'Refused: this looks like a secret (token, key, or credential). Secrets are never stored in the world.', success: false };
           }
-          const client = clientFrom(ctx);
+          const client = await clientFrom(ctx);
           const turtle = WazooClient.memoryTurtle(kind, statement, supersedes);
           const imported = await client.importTurtle(turtle);
           await client.reindex();
@@ -206,7 +206,7 @@ export default definePlugin({
       inputSchema: { type: 'object', properties: {} },
       async execute(_args, ctx) {
         try {
-          await clientFrom(ctx).reindex();
+          await (await clientFrom(ctx)).reindex();
           return { output: 'Index rebuilt.', success: true };
         } catch (error) {
           return fail(error);

@@ -20,6 +20,13 @@ declare const _default: {
     id: string;
     name: string;
     description: string;
+    connection: {
+        id: string;
+        kind: "apiKey";
+        scope: "workspace";
+        label: string;
+        docsUrl: string;
+    };
     configSchema: {
         type: "object";
         properties: {
@@ -38,7 +45,6 @@ declare const _default: {
                 default: string;
             };
         };
-        required: string[];
     };
     tools: {
         search_world: {
