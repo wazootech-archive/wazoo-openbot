@@ -38,8 +38,8 @@ const withFetch = (ctx: any) => {
 };
 
 describe('wazoo plugin', () => {
-  test('exposes the four tools with schemas', () => {
-    expect(Object.keys(plugin.tools ?? {}).sort()).toEqual(['import_turtle', 'reindex_world', 'run_sparql', 'search_world']);
+  test('exposes the five tools with schemas', () => {
+    expect(Object.keys(plugin.tools ?? {}).sort()).toEqual(['import_turtle', 'reindex_world', 'remember', 'run_sparql', 'search_world']);
     expect(plugin.configSchema?.required).toEqual(['worldToken', 'worldId']);
     expect(plugin.configSchema?.properties.worldToken.format).toBe('password');
     expect(plugin.id).toBe('wazoo');
@@ -107,5 +107,79 @@ describe('wazoo plugin', () => {
     restore();
     expect((result as any).success).toBe(false);
     expect((result as any).output).toContain('AGENT.md');
+  });
+});
+
+describe('wazoo remember tool', () => {
+  test('saves a typed memory as turtle and reindexes', async () => {
+    const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, [
+      { status: 200, body: { quads: 2, chunks: 1 } },
+      { status: 200, body: null },
+    ]);
+    let sentTurtle = '';
+    const orig = globalThis.fetch;
+    globalThis.fetch = ((url: any, init: any) => {
+      if (String(url).includes('/import')) sentTurtle = JSON.parse(init.body).data;
+      ctx.lastUrl = `${init.method} ${url}`;
+      return ctx.next();
+    }) as typeof fetch;
+    const result = await plugin.tools!.remember.execute!({ kind: 'decision', statement: 'Ethan ships wazoo on Tuesdays' }, ctx);
+    globalThis.fetch = orig;
+    expect(result).toMatchObject({ success: true });
+    expect(sentTurtle).toContain('a wz:decision');
+    expect(sentTurtle).toContain('wz:statement "Ethan ships wazoo on Tuesdays"');
+    expect(sentTurtle).toContain('wz:recordedAt');
+    expect(ctx.lastUrl).toContain('/reindex');
+  });
+
+  test('correction carries the superseded statement', async () => {
+    const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, [
+      { status: 200, body: { quads: 3, chunks: 0 } },
+      { status: 200, body: null },
+    ]);
+    let sentTurtle = '';
+    const orig = globalThis.fetch;
+    globalThis.fetch = ((url: any, init: any) => {
+      if (String(url).includes('/import')) sentTurtle = JSON.parse(init.body).data;
+      return ctx.next();
+    }) as typeof fetch;
+    const result = await plugin.tools!.remember.execute!(
+      { kind: 'correction', statement: 'The demo world lives on data.wazoo.dev', supersedes: 'The demo world lives on localhost' },
+      ctx,
+    );
+    globalThis.fetch = orig;
+    expect((result as any).output).toContain('supersedes');
+    expect(sentTurtle).toContain('wz:supersedesStatement "The demo world lives on localhost"');
+  });
+
+  test('rejects unknown kinds', async () => {
+    const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, []);
+    const result = await plugin.tools!.remember.execute!({ kind: 'vibe', statement: 'x' }, ctx);
+    expect((result as any).success).toBe(false);
+    expect((result as any).output).toContain('Unknown memory kind');
+  });
+
+  test('refuses statements that look like secrets', async () => {
+    const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, []);
+    const result = await plugin.tools!.remember.execute!({ kind: 'finding', statement: 'the platform token is wzp_abc123def456' }, ctx);
+    expect((result as any).success).toBe(false);
+    expect((result as any).output).toContain('Refused');
+  });
+
+  test('escapes quotes and newlines in statements', async () => {
+    const ctx = ctxWith({ worldToken: 'wzw_t', worldId: 'w_1' }, [
+      { status: 200, body: { quads: 2, chunks: 0 } },
+      { status: 200, body: null },
+    ]);
+    let sentTurtle = '';
+    const orig = globalThis.fetch;
+    globalThis.fetch = ((url: any, init: any) => {
+      if (String(url).includes('/import')) sentTurtle = JSON.parse(init.body).data;
+      return ctx.next();
+    }) as typeof fetch;
+    await plugin.tools!.remember.execute!({ kind: 'preference', statement: 'say "ship it" then\ncontinue' }, ctx);
+    globalThis.fetch = orig;
+    expect(sentTurtle).toContain('\\"ship it\\"');
+    expect(sentTurtle).toContain('\\ncontinue');
   });
 });

@@ -62,7 +62,7 @@ describe('WazooClient', () => {
     expect(result.results?.bindings?.[0].s?.value).toBe('wz:alice');
   });
 
-  test('import posts raw turtle and returns counts', async () => {
+  test('import posts JSON data payload and returns counts', async () => {
     let body = '';
     const client = new WazooClient({
       ...options,
@@ -72,7 +72,8 @@ describe('WazooClient', () => {
       }) as typeof fetch,
     });
     const counts = await client.importTurtle('<wz:a> <wz:b> "c" .');
-    expect(body).toBe('<wz:a> <wz:b> "c" .');
+    const parsed = JSON.parse(body);
+    expect(parsed).toEqual({ data: '<wz:a> <wz:b> "c" .', contentType: 'text/turtle' });
     expect(counts).toEqual({ quads: 23, chunks: 0 });
   });
 

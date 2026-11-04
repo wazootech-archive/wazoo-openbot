@@ -23,6 +23,33 @@ export class WazooClient {
         this.options = options;
         this.fetchImpl = options.fetchImpl ?? fetch;
     }
+    /** The vocabulary the remember tool writes with. */
+    static VOCAB = 'https://wazoo.dev/vocab#';
+    /** Memory kinds the remember tool accepts. */
+    static MEMORY_KINDS = ['decision', 'preference', 'person', 'project', 'finding', 'correction'];
+    /** Escape a literal for Turtle output. */
+    static escapeTurtle(text) {
+        return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '').replace(/\t/g, ' ');
+    }
+    /**
+     * Render one typed memory as a Turtle document. Corrections carry what they
+     * supersede so readers can trace the retraction.
+     */
+    static memoryTurtle(kind, statement, supersedes) {
+        const v = WazooClient.VOCAB;
+        const now = new Date().toISOString();
+        const lines = [
+            `@prefix wz: <${v}> .`,
+            `@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .`,
+            `[] a wz:${kind} ;`,
+            `  wz:statement "${WazooClient.escapeTurtle(statement)}" ;`,
+            `  wz:recordedAt "${now}"^^xsd:dateTime .`,
+        ];
+        if (supersedes) {
+            lines.splice(3, 0, `  wz:supersedesStatement "${WazooClient.escapeTurtle(supersedes)}" ;`);
+        }
+        return lines.join('\n') + '\n';
+    }
     async request(path, body) {
         const base = this.options.baseUrl.replace(/\/+$/, '');
         const res = await this.fetchImpl(`${base}${path}`, {
@@ -60,22 +87,11 @@ export class WazooClient {
         const data = await this.request(`/worlds/${this.options.worldId}/sparql`, { query });
         return (data ?? {});
     }
-    /** Import Turtle (or any RDF serialization the API accepts) into the world. */
+    /** Import RDF (or ndjson/text chunks) into the world. Payload posted as JSON {data, contentType}. */
     async importTurtle(turtle, contentType = 'text/turtle') {
-        const base = this.options.baseUrl.replace(/\/+$/, '');
-        const res = await this.fetchImpl(`${base}/worlds/${this.options.worldId}/import`, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${this.options.token}`,
-                'Content-Type': contentType,
-            },
-            body: turtle,
-        });
-        if (!res.ok) {
-            throw new WazooError(`${res.status} ${res.statusText}`, res.status);
-        }
-        const data = (await res.json());
-        return { quads: data.quads ?? 0, chunks: data.chunks ?? 0 };
+        const data = await this.request(`/worlds/${this.options.worldId}/import`, { data: turtle, contentType });
+        const payload = (data?.imported ?? data ?? {});
+        return { quads: payload.quads ?? 0, chunks: payload.chunks ?? 0 };
     }
     /**
      * Rebuild the search index. Keyword search returns nothing after an import

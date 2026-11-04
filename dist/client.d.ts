@@ -53,12 +53,23 @@ export declare class WazooClient {
     readonly options: WazooClientOptions;
     private readonly fetchImpl;
     constructor(options: WazooClientOptions);
+    /** The vocabulary the remember tool writes with. */
+    static readonly VOCAB = "https://wazoo.dev/vocab#";
+    /** Memory kinds the remember tool accepts. */
+    static readonly MEMORY_KINDS: readonly ["decision", "preference", "person", "project", "finding", "correction"];
+    /** Escape a literal for Turtle output. */
+    static escapeTurtle(text: string): string;
+    /**
+     * Render one typed memory as a Turtle document. Corrections carry what they
+     * supersede so readers can trace the retraction.
+     */
+    static memoryTurtle(kind: string, statement: string, supersedes?: string): string;
     private request;
     /** Hybrid keyword/vector search over the world's memory. */
     search(query: string, topK?: number): Promise<SearchResult[]>;
     /** Run a SPARQL 1.1 SELECT query against the world's graph. */
     sparql(query: string): Promise<SparqlResult>;
-    /** Import Turtle (or any RDF serialization the API accepts) into the world. */
+    /** Import RDF (or ndjson/text chunks) into the world. Payload posted as JSON {data, contentType}. */
     importTurtle(turtle: string, contentType?: string): Promise<{
         quads: number;
         chunks: number;

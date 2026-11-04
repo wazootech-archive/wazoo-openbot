@@ -15,6 +15,7 @@
  *         baseUrl: https://data.wazoo.dev   # optional
  */
 import { type ToolExecuteContext, type ToolExecuteResult } from '@meetopenbot/plugin-sdk';
+export declare function looksLikeSecret(text: string): boolean;
 declare const _default: {
     id: string;
     name: string;
@@ -80,6 +81,29 @@ declare const _default: {
                 type: string;
                 properties: {
                     turtle: {
+                        type: string;
+                        description: string;
+                    };
+                };
+                required: string[];
+            };
+            execute(args: unknown, ctx: ToolExecuteContext): Promise<ToolExecuteResult>;
+        };
+        remember: {
+            description: string;
+            inputSchema: {
+                type: string;
+                properties: {
+                    kind: {
+                        type: string;
+                        description: string;
+                        enum: string[];
+                    };
+                    statement: {
+                        type: string;
+                        description: string;
+                    };
+                    supersedes: {
                         type: string;
                         description: string;
                     };

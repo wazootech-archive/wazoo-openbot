@@ -16,6 +16,15 @@
  */
 import { definePlugin } from '@meetopenbot/plugin-sdk';
 import { WazooClient, WazooError } from './client.js';
+/** Patterns that indicate a statement carries a secret; remember refuses these. */
+const SECRET_PATTERNS = [
+    /\bwzp_[A-Za-z0-9_]+\b/, /\bwzw_[A-Za-z0-9_]+\b/, /\bsk-[A-Za-z0-9-]{8,}\b/,
+    /\bgh[pousr]_[A-Za-z0-9]{20,}\b/, /\bbearer\s+[A-Za-z0-9._-]+\b/i,
+    /\b(api[_-]?key|password|passwd|secret)\s*[:=]\s*\S+/i,
+];
+export function looksLikeSecret(text) {
+    return SECRET_PATTERNS.some((re) => re.test(text));
+}
 function clientFrom(ctx) {
     const config = ctx.config ?? {};
     const token = config.worldToken ?? '';
@@ -139,8 +148,50 @@ export default definePlugin({
                 }
             },
         },
+        remember: {
+            description: 'Save one memory to the agent’s Wazoo world, filed by kind: decision, preference, person, project, finding, or correction. ' +
+                'Save only what was stated (never an inferred preference); never save secrets. For a correction, pass supersedes with the statement it replaces.',
+            inputSchema: {
+                type: 'object',
+                properties: {
+                    kind: {
+                        type: 'string',
+                        description: 'What kind of memory this is.',
+                        enum: ['decision', 'preference', 'person', 'project', 'finding', 'correction'],
+                    },
+                    statement: { type: 'string', description: 'The fact to keep, one sentence.' },
+                    supersedes: {
+                        type: 'string',
+                        description: 'For corrections: the outdated statement this replaces.',
+                    },
+                },
+                required: ['kind', 'statement'],
+            },
+            async execute(args, ctx) {
+                try {
+                    const { kind, statement, supersedes } = args;
+                    if (!WazooClient.MEMORY_KINDS.includes(kind)) {
+                        return { output: `Unknown memory kind '${kind}'. Use one of: ${WazooClient.MEMORY_KINDS.join(', ')}.`, success: false };
+                    }
+                    if (looksLikeSecret(statement) || (supersedes && looksLikeSecret(supersedes))) {
+                        return { output: 'Refused: this looks like a secret (token, key, or credential). Secrets are never stored in the world.', success: false };
+                    }
+                    const client = clientFrom(ctx);
+                    const turtle = WazooClient.memoryTurtle(kind, statement, supersedes);
+                    const imported = await client.importTurtle(turtle);
+                    await client.reindex();
+                    return {
+                        output: `Kept as ${kind}${supersedes ? ' (supersedes the earlier statement)' : ''}: ${imported.quads} quad(s) imported, index rebuilt.`,
+                        success: true,
+                    };
+                }
+                catch (error) {
+                    return fail(error);
+                }
+            },
+        },
         reindex_world: {
-            description: 'Rebuild the Wazoo world search index. Rarely needed; import_turtle already reindexes.',
+            description: 'Rebuild the Wazoo world search index. Rarely needed; import_turtle and remember already reindex.',
             inputSchema: { type: 'object', properties: {} },
             async execute(_args, ctx) {
                 try {

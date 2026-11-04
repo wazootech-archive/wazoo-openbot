@@ -9,7 +9,13 @@ A [Wazoo](https://wazoo.dev) memory plugin for [OpenBot](https://docs.getopenbot
 | `search_world` | Hybrid keyword + vector search over the world's memory (vector arm active when embeddings are configured on the world). |
 | `run_sparql` | SPARQL 1.1 SELECT against the world's graph. Structured questions: lists, relations, counts. |
 | `import_turtle` | Import RDF/Turtle, then rebuild the search index automatically. |
+| `remember` | Save one typed memory (decision, preference, person, project, finding, correction) with automatic reindexing, secret rejection, and correction support. |
 | `reindex_world` | Rebuild the search index on demand. |
+
+Beyond the passive tools, the plugin supports **memory teammate mode**: one
+standing rule in each agent's instructions makes every agent in the workspace
+read from and write to the same world proactively. See
+[examples/memory-teammate.md](examples/memory-teammate.md).
 
 ## Install
 
