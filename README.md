@@ -19,47 +19,41 @@ read from and write to the same world proactively. See
 
 ## Install
 
-OpenBot loads a plugin from `~/.openbot/plugins/<id>/index.js`, so install the
-package there and re-export it:
+> [!WARNING]
+> Untested in OpenBot itself. The OpenBot runtime this plugin targets (0.11) is
+> not public, and the only host on npm (`openbot` 0.6.1) predates the plugin
+> SDK it uses. See [#3](https://github.com/wazootech/wazoo-openbot/issues/3).
 
-```sh
-mkdir -p ~/.openbot/plugins/wazoo && cd ~/.openbot/plugins/wazoo
-echo '{"private":true,"type":"module"}' > package.json
-npm install @wazootech/openbot
-echo 'export { default } from "@wazootech/openbot";' > index.js
-```
-
-The OpenBot plugin SDK needs `zod` as a peer dependency, which npm installs
-unless your npm config sets `legacy-peer-deps`. Then reference the plugin in
+Install the package with OpenBot's plugin installer, by its npm name,
+`@wazootech/openbot`. The host names the plugin after the package, as with
+OpenBot's own plugins such as `@meetopenbot/cloudflare`. Then reference it in
 the agent's `AGENT.md`:
 
 ```yaml
 plugins:
-  - id: wazoo
-```
-
-## Setup: one click, or bring your own world
-
-The plugin declares a `wazoo` connection (a Wazoo platform token, `wzp_`).
-Connect it once through the host's connect prompt (or set
-`WAZOO_PLATFORM_TOKEN` for self-hosted runtimes): on first use the plugin
-creates a world named after the agent, mints a scoped `wzw_` token, and
-caches both in workspace storage. Every later call reuses them. That is the
-whole setup.
-
-Prefer to control the world yourself? Point the plugin at an existing one:
-
-```yaml
-plugins:
-  - id: wazoo
+  - id: "@wazootech/openbot"
     config:
       worldToken: wzw_... # minted from the Wazoo control plane
       worldId: w_... # the target world
       baseUrl: https://data.wazoo.dev # optional; this is the default
 ```
 
-Explicit config always wins over provisioning, so you can start one-click and
-move to a specific world later.
+The OpenBot plugin SDK needs `zod` as a peer dependency, which npm installs
+unless your npm config sets `legacy-peer-deps`.
+
+## Setup: bring a world, or one click
+
+The config above, a world token and a world id, is the setup that works with
+any host.
+
+The plugin also declares a `wazoo` connection (a Wazoo platform token, `wzp_`).
+Given that token, on first use it creates a world named after the agent, mints
+a scoped `wzw_` token, and caches both in workspace storage. In the plugin SDK
+(2.12), though, the host hands the connection and the `env` that would carry
+`WAZOO_PLATFORM_TOKEN` only to an agent's `run`, not to tools. So on OpenBot
+this one-click path may never see the token; use the config above.
+
+Explicit config always wins over provisioning.
 
 ## Why this is cheap to run
 

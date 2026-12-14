@@ -9,7 +9,7 @@
  * Configuration comes from the agent's AGENT.md plugin ref:
  *
  *   plugins:
- *     - id: wazoo
+ *     - id: "@wazootech/openbot"
  *       config:
  *         worldToken: wzw_...
  *         worldId: w_...
@@ -21,9 +21,12 @@ import { importTurtle, remember } from "./tools/write.js";
 
 export { looksLikeSecret } from "./secrets.js";
 
-/** The Wazoo plugin: a workspace connection, config schema and five tools. */
-export default definePlugin({
-  id: "wazoo",
+/**
+ * plugin is the Wazoo plugin: a workspace connection, config schema and five
+ * tools. It sets no `id`: the host names it after the npm package,
+ * `@wazootech/openbot`.
+ */
+export const plugin = definePlugin({
   name: "Wazoo",
   description:
     "Persistent world-model memory for your agent: hybrid search, SPARQL queries, and RDF import against a hosted Wazoo world (wazoo.dev).",
@@ -62,3 +65,5 @@ export default definePlugin({
     reindex_world: reindexWorld,
   },
 }) satisfies PluginModule;
+
+export default plugin;
