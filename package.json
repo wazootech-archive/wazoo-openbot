@@ -2,22 +2,41 @@
   "name": "@wazootech/openbot",
   "version": "0.1.0",
   "description": "Wazoo memory plugin for OpenBot: search, SPARQL, and import tools for any agent",
-  "type": "module",
+  "keywords": ["openbot", "openbot-plugin", "wazoo", "memory", "sparql", "agents"],
+  "homepage": "https://github.com/wazootech/wazoo-openbot#readme",
+  "bugs": "https://github.com/wazootech/wazoo-openbot/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wazootech/wazoo-openbot.git"
+  },
   "license": "Apache-2.0",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": ["dist/*.js", "dist/*.d.ts"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc",
-    "test": "bun test"
+    "test": "bun test",
+    "check:package": "node scripts/check-package.mjs"
   },
-  "keywords": ["openbot", "openbot-plugin", "wazoo", "memory", "sparql", "agents"],
-  "peerDependencies": {
-    "@meetopenbot/plugin-sdk": "^2.7.0",
-    "melony": "^0.3.7",
-    "zod": "^3.0.0"
+  "dependencies": {
+    "@meetopenbot/plugin-sdk": "^2.12.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.0",
-    "@types/node": "^24.0.0"
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
   }
 }
