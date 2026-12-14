@@ -34,9 +34,17 @@ function run(cwd, command, args) {
 function assertNoWorkspaceDependencies(tarball) {
   const manifest = JSON.parse(
     // Relative, because GNU tar reads `C:` in a Windows path as a remote host.
-    run(dirname(tarball), "tar", ["-xOzf", basename(tarball), "package/package.json"]),
+    run(dirname(tarball), "tar", [
+      "-xOzf",
+      basename(tarball),
+      "package/package.json",
+    ]),
   );
-  for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
+  for (const field of [
+    "dependencies",
+    "peerDependencies",
+    "optionalDependencies",
+  ]) {
     for (const [name, spec] of Object.entries(manifest[field] ?? {})) {
       if (String(spec).startsWith("workspace:")) {
         throw new Error(`${field}.${name} is ${spec}; npm cannot install it`);
@@ -47,12 +55,16 @@ function assertNoWorkspaceDependencies(tarball) {
 }
 
 const argument = process.argv[2];
-if (!argument) throw new Error("usage: node scripts/check-package.mjs <tarball>");
+if (!argument)
+  throw new Error("usage: node scripts/check-package.mjs <tarball>");
 const tarball = resolve(argument);
 const manifest = assertNoWorkspaceDependencies(tarball);
 const project = mkdtempSync(join(tmpdir(), "check-package-"));
 try {
-  writeFileSync(join(project, "package.json"), '{"private":true,"type":"module"}');
+  writeFileSync(
+    join(project, "package.json"),
+    '{"private":true,"type":"module"}',
+  );
   const flags = ["--legacy-peer-deps=false", "--no-audit", "--no-fund"];
   run(project, "npm", ["install", ...flags, tarball]);
   const probe = `
@@ -61,10 +73,14 @@ try {
   `;
   writeFileSync(join(project, "probe.mjs"), probe);
   const loaded = JSON.parse(run(project, "node", ["probe.mjs"]));
-  if (loaded.id !== "wazoo") throw new Error(`plugin id is ${loaded.id}, not wazoo`);
+  if (loaded.id !== "wazoo")
+    throw new Error(`plugin id is ${loaded.id}, not wazoo`);
   const missing = expectedTools.filter((tool) => !loaded.tools.includes(tool));
-  if (missing.length > 0) throw new Error(`missing tools: ${missing.join(", ")}`);
-  console.log(`${manifest.name}@${manifest.version}: installs and loads as plugin "${loaded.id}" with ${loaded.tools.join(", ")}.`);
+  if (missing.length > 0)
+    throw new Error(`missing tools: ${missing.join(", ")}`);
+  console.log(
+    `${manifest.name}@${manifest.version}: installs and loads as plugin "${loaded.id}" with ${loaded.tools.join(", ")}.`,
+  );
 } finally {
   rmSync(project, { recursive: true, force: true });
 }

@@ -4,13 +4,13 @@ A [Wazoo](https://wazoo.dev) memory plugin for [OpenBot](https://docs.getopenbot
 
 ## Tools
 
-| Tool | What it does |
-| --- | --- |
-| `search_world` | Hybrid keyword + vector search over the world's memory (vector arm active when embeddings are configured on the world). |
-| `run_sparql` | SPARQL 1.1 SELECT against the world's graph. Structured questions: lists, relations, counts. |
-| `import_turtle` | Import RDF/Turtle, then rebuild the search index automatically. |
-| `remember` | Save one typed memory (decision, preference, person, project, finding, correction) with automatic reindexing, secret rejection, and correction support. |
-| `reindex_world` | Rebuild the search index on demand. |
+| Tool            | What it does                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_world`  | Hybrid keyword + vector search over the world's memory (vector arm active when embeddings are configured on the world).                                 |
+| `run_sparql`    | SPARQL 1.1 SELECT against the world's graph. Structured questions: lists, relations, counts.                                                            |
+| `import_turtle` | Import RDF/Turtle, then rebuild the search index automatically.                                                                                         |
+| `remember`      | Save one typed memory (decision, preference, person, project, finding, correction) with automatic reindexing, secret rejection, and correction support. |
+| `reindex_world` | Rebuild the search index on demand.                                                                                                                     |
 
 Beyond the passive tools, the plugin supports **memory teammate mode**: one
 standing rule in each agent's instructions makes every agent in the workspace
@@ -53,9 +53,9 @@ Prefer to control the world yourself? Point the plugin at an existing one:
 plugins:
   - id: wazoo
     config:
-      worldToken: wzw_...   # minted from the Wazoo control plane
-      worldId: w_...        # the target world
-      baseUrl: https://data.wazoo.dev   # optional; this is the default
+      worldToken: wzw_... # minted from the Wazoo control plane
+      worldId: w_... # the target world
+      baseUrl: https://data.wazoo.dev # optional; this is the default
 ```
 
 Explicit config always wins over provisioning, so you can start one-click and
@@ -71,10 +71,12 @@ every turn; here you pay for what you actually use.
 
 ## Building from source
 
-```
+Owner: EthanThatOneKid (see `.github/CODEOWNERS`).
+
+```sh
 bun install
+bun run ci      # format check, lint, type check, tests
 bun run build   # tsc -> dist/
-bun test
 ```
 
 The plugin's only runtime network dependency is the [worlds REST API](https://docs.wazoo.dev) (hosted at `data.wazoo.dev`); its only npm dependency is the OpenBot plugin SDK.
