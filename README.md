@@ -19,7 +19,19 @@ read from and write to the same world proactively. See
 
 ## Install
 
-Drop the compiled plugin into the agent's plugins folder, then reference it in the agent's `AGENT.md`:
+OpenBot loads a plugin from `~/.openbot/plugins/<id>/index.js`, so install the
+package there and re-export it:
+
+```sh
+mkdir -p ~/.openbot/plugins/wazoo && cd ~/.openbot/plugins/wazoo
+echo '{"private":true,"type":"module"}' > package.json
+npm install @wazootech/openbot
+echo 'export { default } from "@wazootech/openbot";' > index.js
+```
+
+The OpenBot plugin SDK needs `zod` as a peer dependency, which npm installs
+unless your npm config sets `legacy-peer-deps`. Then reference the plugin in
+the agent's `AGENT.md`:
 
 ```yaml
 plugins:
@@ -49,12 +61,6 @@ plugins:
 Explicit config always wins over provisioning, so you can start one-click and
 move to a specific world later.
 
-Or depend on it as a package once published:
-
-```
-npm install @wazootech/openbot
-```
-
 ## Why this is cheap to run
 
 Memory lives in the world, not in the context window. What rides along with
@@ -71,7 +77,7 @@ bun run build   # tsc -> dist/
 bun test
 ```
 
-The plugin's only runtime network dependency is the [worlds REST API](https://docs.wazoo.dev) (hosted at `data.wazoo.dev`); there are no runtime npm dependencies beyond the OpenBot plugin SDK types.
+The plugin's only runtime network dependency is the [worlds REST API](https://docs.wazoo.dev) (hosted at `data.wazoo.dev`); its only npm dependency is the OpenBot plugin SDK.
 
 ## A note on search behavior
 
