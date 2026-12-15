@@ -70,7 +70,8 @@ describe("wazoo plugin", () => {
       scope: "workspace",
     });
     expect(plugin.configSchema?.properties.worldToken?.format).toBe("password");
-    expect(plugin.id).toBe("wazoo");
+    // The host assigns the id from the npm package name.
+    expect("id" in plugin).toBe(false);
   });
 
   test("search_world renders ranked text results", async () => {

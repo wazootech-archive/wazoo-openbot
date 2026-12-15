@@ -1,7 +1,8 @@
 /**
  * check-package installs a packed tarball into an empty project and loads it
- * the way OpenBot would: the default export must be the `wazoo` plugin with its
- * tools. The source tests cannot see a missing file, a wrong `exports` path, a
+ * the way OpenBot would: the default and `plugin` exports must be the same
+ * plugin, with no `id` of its own (the host names it after the package) and
+ * all its tools. The source tests cannot see a missing file, a wrong `exports` path, a
  * `workspace:` dependency or a dependency nobody declared.
  *
  * Usage: `node scripts/check-package.mjs <tarball>`.
@@ -68,18 +69,20 @@ try {
   const flags = ["--legacy-peer-deps=false", "--no-audit", "--no-fund"];
   run(project, "npm", ["install", ...flags, tarball]);
   const probe = `
-    const { default: plugin } = await import(${JSON.stringify(manifest.name)});
-    console.log(JSON.stringify({ id: plugin.id, tools: Object.keys(plugin.tools ?? {}) }));
+    const mod = await import(${JSON.stringify(manifest.name)});
+    const plugin = mod.default;
+    console.log(JSON.stringify({ same: plugin === mod.plugin, id: plugin.id ?? null, tools: Object.keys(plugin.tools ?? {}) }));
   `;
   writeFileSync(join(project, "probe.mjs"), probe);
   const loaded = JSON.parse(run(project, "node", ["probe.mjs"]));
-  if (loaded.id !== "wazoo")
-    throw new Error(`plugin id is ${loaded.id}, not wazoo`);
+  if (!loaded.same) throw new Error("the default and `plugin` exports differ");
+  if (loaded.id !== null)
+    throw new Error(`plugin sets id ${loaded.id}; the host assigns it`);
   const missing = expectedTools.filter((tool) => !loaded.tools.includes(tool));
   if (missing.length > 0)
     throw new Error(`missing tools: ${missing.join(", ")}`);
   console.log(
-    `${manifest.name}@${manifest.version}: installs and loads as plugin "${loaded.id}" with ${loaded.tools.join(", ")}.`,
+    `${manifest.name}@${manifest.version}: installs and loads as plugin "${manifest.name}" with ${loaded.tools.join(", ")}.`,
   );
 } finally {
   rmSync(project, { recursive: true, force: true });
